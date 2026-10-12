@@ -2802,6 +2802,19 @@ class TestMLLMHybridPrefixCacheIsolation:
         assert text_batch.y.tolist() == [1]
         assert text_calls == [[[1, 2, 3, 4]]]
 
+    def test_exact_auxiliary_hit_reports_cached_tokens(self, generator):
+        gen, text_calls = generator
+        cold = self._request("cold")
+        hit = self._request("hit")
+
+        gen._process_prompts([cold])
+        gen._process_prompts([hit])
+
+        # The hit is served from stored logits without running the model.
+        assert text_calls == [[[1, 2, 3, 4]]]
+        assert cold.cached_tokens == 0
+        assert hit.cached_tokens == 4
+
     @pytest.mark.parametrize("bias_on_cold_request", [True, False])
     def test_in_place_processor_does_not_change_replayed_logits(
         self, generator, bias_on_cold_request
